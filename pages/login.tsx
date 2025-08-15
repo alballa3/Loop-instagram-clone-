@@ -9,6 +9,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Eye, EyeOff, ArrowRight, Sparkles } from "lucide-react"
 import Link from "next/link"
 import { z } from "zod"
+import { authClient } from "@/lib/client"
+import { toast, Toaster } from "sonner"
+import { useRouter } from "next/router"
 
 const loginSchema = z.object({
     email: z.string().min(1, "Email is required").email("Please enter a valid email address"),
@@ -16,6 +19,7 @@ const loginSchema = z.object({
 })
 
 export default function LoginPage() {
+    const route = useRouter()
     const [showPassword, setShowPassword] = useState(false)
     const [isLoading, setIsLoading] = useState(false)
     const [formData, setFormData] = useState({
@@ -54,9 +58,17 @@ export default function LoginPage() {
         if (!validateForm()) return
 
         setIsLoading(true)
-        // Simulate API call
-        await new Promise((resolve) => setTimeout(resolve, 2000))
-        console.log(formData)
+        const reponse = await authClient.signIn.email({
+            email: formData.email,
+            password: formData.password,
+            rememberMe: true,
+            fetchOptions: {
+                onSuccess: () => {
+                    route.push("/")
+                }
+            }
+        })
+        toast.error(reponse.error?.message || "Something went wrong. Please try again later.")
         setIsLoading(false)
     }
 
@@ -76,7 +88,7 @@ export default function LoginPage() {
                 <div className="absolute inset-0 bg-[radial-gradient(circle_at_80%_20%,_hsl(240,100%,70%)_0%,_transparent_50%)] opacity-20"></div>
                 <div className="absolute inset-0 bg-[radial-gradient(circle_at_40%_40%,_hsl(240,100%,70%)_0%,_transparent_70%)] opacity-10"></div>
             </div>
-
+            <Toaster />
             {/* Animated Grid */}
             <div className="absolute inset-0 bg-[linear-gradient(rgba(59,130,246,0.1)_1px,transparent_1px),linear-gradient(90deg,rgba(59,130,246,0.1)_1px,transparent_1px)] bg-[size:50px_50px] animate-pulse"></div>
 

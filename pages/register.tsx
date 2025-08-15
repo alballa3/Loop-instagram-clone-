@@ -9,6 +9,9 @@ import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Eye, EyeOff, Mail, User, Lock, Sparkles, ArrowRight } from "lucide-react"
 import Link from "next/link"
+import { authClient } from "@/lib/client"
+import { toast, Toaster } from "sonner"
+import { useRouter } from "next/router"
 
 const registerSchema = z
   .object({
@@ -19,11 +22,8 @@ const registerSchema = z
     email: z.string().email("Please enter a valid email address"),
     password: z
       .string()
-      .min(8, "Password must be at least 8 characters")
-      .regex(
-        /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/,
-        "Password must contain at least one uppercase letter, one lowercase letter, and one number",
-      ),
+      .min(6, "Password must be at least 6 characters")
+      ,
     confirmPassword: z.string(),
   })
   .refine((data) => data.password === data.confirmPassword, {
@@ -32,6 +32,7 @@ const registerSchema = z
   })
 
 export default function RegisterPage() {
+  const route = useRouter()
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
@@ -71,10 +72,23 @@ export default function RegisterPage() {
 
     setIsLoading(true)
 
-    await new Promise((resolve) => setTimeout(resolve, 2000))
-
+    const reponse = await authClient.signUp.email({
+      email: formData.email,
+      password: formData.password,
+      name: formData.fullName,
+      callbackURL: "/",
+      fetchOptions: {
+        onSuccess: () => {
+          route.push("/")
+        }
+      }
+    })
+    if (reponse.error) {
+      toast.error(reponse.error?.message)
+    }
     setIsLoading(false)
-    console.log("Registration submitted:", formData)
+    console.log(reponse)
+
   }
 
   const handleInputChange = (field: string, value: string) => {
@@ -91,6 +105,7 @@ export default function RegisterPage() {
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_80%_20%,_hsl(240,100%,70%)_0%,_transparent_50%)] opacity-20"></div>
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_40%_40%,_hsl(240,100%,70%)_0%,_transparent_70%)] opacity-10"></div>
       </div>
+      <Toaster />
 
       <div className="absolute inset-0 bg-[linear-gradient(rgba(59,130,246,0.1)_1px,transparent_1px),linear-gradient(90deg,rgba(59,130,246,0.1)_1px,transparent_1px)] bg-[size:50px_50px] animate-pulse"></div>
 

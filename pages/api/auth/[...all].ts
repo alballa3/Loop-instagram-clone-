@@ -1,4 +1,7 @@
-import { auth } from "@/lib/auth"; // path to your auth file
-import { toNextJsHandler } from "better-auth/next-js";
+import { toNodeHandler } from "better-auth/node"
+import { auth } from "@/lib/auth"
  
-export default toNextJsHandler(auth);
+// Disallow body parsing, we will parse it manually
+export const config = { api: { bodyParser: false } }
+ 
+export default toNodeHandler(auth.handler)

@@ -1,33 +1,5 @@
-import Image from "next/image";
-import { Geist, Geist_Mono } from "next/font/google";
-import { Button } from "@/components/ui/button";
-import { authClient } from "@/lib/client";
+import { FeedLayout } from "@/components/feed-layout"
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
-
-export default function Home() {
-  const session=async()=>{
-    const {data}=await authClient.getSession()
-    console.log(data)
-  }
-  const logout=async()=>{
-    const reponse=await authClient.signOut()
-    console.log(reponse)
-  }
-  return (
-    <div
-      className={`${geistSans.className} ${geistMono.className} font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20`}
-    >
-    <Button onClick={session}>Session</Button>
-    <Button onClick={logout}>Logout</Button>
-    </div>
-  );
+export default function HomePage() {
+  return <FeedLayout />
 }

@@ -10,20 +10,25 @@ import { Badge } from "@/components/ui/badge"
 import { ArrowLeft, ImageIcon, Smile, X, Camera, Grid3X3, Crop, Hash, Menu } from "lucide-react"
 import Link from "next/link"
 import { Sidebar } from "@/components/sidebar"
+import { toast, Toaster } from "sonner"
+import { useRouter } from "next/router"
 
 export default function CreatePost() {
+  const route=useRouter()
   const [content, setContent] = useState("")
   const [tags, setTags] = useState<string[]>([])
   const [tagInput, setTagInput] = useState("")
-  const [selectedImages, setSelectedImages] = useState<string[]>([])
   const [isLoading, setIsLoading] = useState(false)
   const [isDragging, setIsDragging] = useState(false)
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false)
-
+  const [selectedImages, setSelectedImages] = useState<string[]>([])
+  const [selectedImagesFile, setSelectedImagesFile] = useState<File[]>([])
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files
     if (files) {
       const newImages = Array.from(files).map((file) => URL.createObjectURL(file))
+      console.log(files)
+      setSelectedImagesFile((prev) => [...prev, ...files])
       setSelectedImages((prev) => [...prev, ...newImages])
     }
   }
@@ -78,18 +83,36 @@ export default function CreatePost() {
     e.preventDefault()
     setIsLoading(true)
 
-    // Simulate API call
-    await new Promise((resolve) => setTimeout(resolve, 2000))
+    try {
+      const data = new FormData()
+      data.set("caption", content)
+      data.set("tags", JSON.stringify(tags))
 
-    // Reset form
-    setContent("")
-    setTags([])
-    setTagInput("")
-    setSelectedImages([])
-    setIsLoading(false)
+      // Append each file individually
+      selectedImagesFile.forEach((file) => {
+        data.append("file", file)
+      })
 
-    // In a real app, you'd redirect or show success message
-    alert("Post created successfully!")
+      // API call
+      const response = await fetch("/api/post/create", {
+        method: "POST",
+        body: data
+      })
+      const json = await response.json()
+      console.log(json)
+      if(!response.ok){
+        throw new Error(json.message)
+      }
+      
+     route.push(`/post/${json.post.id}`)
+    } catch (error) {
+      if(error instanceof Error){
+        toast.error(error.message)
+      }
+      console.error("Error creating post:", error)
+    } finally {
+      setIsLoading(false)
+    }
   }
 
   return (
@@ -99,13 +122,12 @@ export default function CreatePost() {
       )}
 
       <div
-        className={`fixed inset-y-0 left-0 z-50 transform transition-transform duration-300 lg:relative lg:translate-x-0 ${
-          isMobileSidebarOpen ? "translate-x-0" : "-translate-x-full"
-        } lg:block`}
+        className={`fixed inset-y-0 left-0 z-50 transform transition-transform duration-300 lg:relative lg:translate-x-0 ${isMobileSidebarOpen ? "translate-x-0" : "-translate-x-full"
+          } lg:block`}
       >
         <Sidebar />
       </div>
-
+          <Toaster/>
       <div className="flex-1 w-full lg:ml-0">
         <div className="sticky top-0 z-30 bg-black/90 backdrop-blur-md border-b border-gray-800">
           <div className="w-full px-3 sm:px-4 lg:px-6 py-3 sm:py-4">
@@ -125,7 +147,7 @@ export default function CreatePost() {
                     <ArrowLeft className="w-5 h-5" />
                   </Button>
                 </Link>
-                
+
               </div>
               <Button
                 onClick={handleSubmit}
@@ -161,11 +183,10 @@ export default function CreatePost() {
                       onDragOver={handleDragOver}
                       onDragLeave={handleDragLeave}
                       onDrop={handleDrop}
-                      className={`relative border-2 border-dashed rounded-xl p-6 sm:p-12 text-center transition-all duration-300 ${
-                        isDragging
+                      className={`relative border-2 border-dashed rounded-xl p-6 sm:p-12 text-center transition-all duration-300 ${isDragging
                           ? "border-blue-500 bg-blue-500/10"
                           : "border-gray-600 hover:border-blue-500 hover:bg-blue-500/5"
-                      }`}
+                        }`}
                     >
                       <div className="flex flex-col items-center gap-3 sm:gap-4">
                         <div className="w-12 h-12 sm:w-16 sm:h-16 rounded-full bg-blue-600/20 flex items-center justify-center">
@@ -219,28 +240,26 @@ export default function CreatePost() {
                       </div>
 
                       <div
-                        className={`grid gap-1 sm:gap-2 ${
-                          selectedImages.length === 1
+                        className={`grid gap-1 sm:gap-2 ${selectedImages.length === 1
                             ? "grid-cols-1"
                             : selectedImages.length === 2
                               ? "grid-cols-1 sm:grid-cols-2"
                               : selectedImages.length === 3
                                 ? "grid-cols-2 sm:grid-cols-3"
                                 : "grid-cols-2"
-                        }`}
+                          }`}
                       >
                         {selectedImages.map((image, index) => (
                           <div key={index} className="relative group overflow-hidden rounded-lg">
                             <img
                               src={image || "/placeholder.svg"}
                               alt={`Selected ${index + 1}`}
-                              className={`w-full object-cover transition-transform duration-300 group-hover:scale-105 ${
-                                selectedImages.length === 1
+                              className={`w-full object-cover transition-transform duration-300 group-hover:scale-105 ${selectedImages.length === 1
                                   ? "h-48 sm:h-64 lg:h-80"
                                   : selectedImages.length === 2
                                     ? "h-40 sm:h-48 lg:h-56"
                                     : "h-32 sm:h-40 lg:h-48"
-                              }`}
+                                }`}
                             />
                             <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors duration-300" />
                             <Button

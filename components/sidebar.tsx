@@ -32,6 +32,7 @@ import {
 import { useEffect, useState } from "react"
 import { authClient, user } from "@/lib/client"
 import { useRouter } from "next/router"
+import Link from "next/link"
 
 export function Sidebar() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
@@ -50,9 +51,9 @@ export function Sidebar() {
     handle()
   }, [])
   const navigationItems = [
-    { icon: Home, label: "Home", active: true },
+    { icon: Home, label: "Home", active: true, href: "/" },
     { icon: Search, label: "Search" },
-    { icon: PlusSquare, label: "Create" },
+    { icon: PlusSquare, label: "Create", href: "/posts/create" },
     { icon: Heart, label: "Notifications" },
     { icon: MessageCircle, label: "Messages" },
     { icon: User, label: "Profile" },
@@ -105,18 +106,20 @@ export function Sidebar() {
 
         <nav className="space-y-2 mb-8">
           {navigationItems.map((item) => (
-            <Button
-              key={item.label}
-              variant="ghost"
-              className={`w-full justify-start gap-3 h-12 transition-all duration-200 touch-manipulation ${item.active
-                ? "bg-blue-600/20 text-blue-400 border border-blue-600/30 hover:bg-blue-600/30"
-                : "text-gray-300 hover:bg-gray-800/50 hover:text-white"
-                }`}
-              onClick={() => setIsMobileMenuOpen(false)}
-            >
-              <item.icon className="h-5 w-5" />
-              <span className="font-medium">{item.label}</span>
-            </Button>
+            <Link href={item?.href || ""}>
+              <Button
+                key={item.label}
+                variant="ghost"
+                className={`w-full justify-start gap-3 h-12 transition-all duration-200 touch-manipulation ${item.active
+                  ? "bg-blue-600/20 text-blue-400 border border-blue-600/30 hover:bg-blue-600/30"
+                  : "text-gray-300 hover:bg-gray-800/50 hover:text-white"
+                  }`}
+                onClick={() => setIsMobileMenuOpen(false)}
+              >
+                <item.icon className="h-5 w-5" />
+                <span className="font-medium">{item.label}</span>
+              </Button>
+            </Link>
           ))}
         </nav>
         {isAuth ? (
@@ -183,7 +186,7 @@ export function Sidebar() {
             </DropdownMenu>
           </div>
         ) : (
-            <div className="mt-auto space-y-4">
+          <div className="mt-auto space-y-4">
             {/* Call to Action Card */}
             <Card className="bg-gradient-to-br from-blue-600/10 to-purple-600/10 border-blue-500/20 overflow-hidden">
               <CardContent className="p-4">
@@ -202,7 +205,8 @@ export function Sidebar() {
                 </div>
                 <div className="space-y-2">
                   <Button
-                    // onClick={handleRegister}
+                    onClick={() => route.push("/auth/register")}
+
                     className="w-full h-9 bg-blue-600 hover:bg-blue-700 text-white font-medium transition-all duration-200 touch-manipulation"
                     size="sm"
                   >
@@ -210,7 +214,7 @@ export function Sidebar() {
                     Sign Up
                   </Button>
                   <Button
-                    // onClick={handleLogin}
+                    onClick={() => route.push("/auth/login")}
                     variant="outline"
                     className="w-full h-9 border-gray-600 text-gray-300 hover:bg-gray-800/50 hover:text-white hover:border-gray-500 transition-all duration-200 touch-manipulation"
                     size="sm"
@@ -221,7 +225,7 @@ export function Sidebar() {
                 </div>
               </CardContent>
             </Card>
-            </div>
+          </div>
         )}
       </div>
     </>

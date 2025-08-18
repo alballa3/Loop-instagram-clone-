@@ -1,133 +1,151 @@
-import React from "react"
-import { useState } from "react"
-import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader } from "@/components/ui/card"
-import { Textarea } from "@/components/ui/textarea"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-import { Badge } from "@/components/ui/badge"
-import { ArrowLeft, ImageIcon, Smile, X, Camera, Grid3X3, Crop, Hash, Menu } from "lucide-react"
-import Link from "next/link"
-import { Sidebar } from "@/components/sidebar"
-import { toast, Toaster } from "sonner"
-import { useRouter } from "next/router"
+import React from "react";
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
+import {
+  ArrowLeft,
+  ImageIcon,
+  Smile,
+  X,
+  Camera,
+  Grid3X3,
+  Crop,
+  Hash,
+  Menu,
+} from "lucide-react";
+import Link from "next/link";
+import { Sidebar } from "@/components/sidebar";
+import { toast, Toaster } from "sonner";
+import { useRouter } from "next/router";
 
 export default function CreatePost() {
-  const route=useRouter()
-  const [content, setContent] = useState("")
-  const [tags, setTags] = useState<string[]>([])
-  const [tagInput, setTagInput] = useState("")
-  const [isLoading, setIsLoading] = useState(false)
-  const [isDragging, setIsDragging] = useState(false)
-  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false)
-  const [selectedImages, setSelectedImages] = useState<string[]>([])
-  const [selectedImagesFile, setSelectedImagesFile] = useState<File[]>([])
+  const route = useRouter();
+  const [content, setContent] = useState("");
+  const [tags, setTags] = useState<string[]>([]);
+  const [tagInput, setTagInput] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
+  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
+  const [selectedImages, setSelectedImages] = useState<string[]>([]);
+  const [selectedImagesFile, setSelectedImagesFile] = useState<File[]>([]);
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files
+    const files = e.target.files;
     if (files) {
-      const newImages = Array.from(files).map((file) => URL.createObjectURL(file))
-      console.log(files)
-      setSelectedImagesFile((prev) => [...prev, ...files])
-      setSelectedImages((prev) => [...prev, ...newImages])
+      const newImages = Array.from(files).map((file) =>
+        URL.createObjectURL(file),
+      );
+      console.log(files);
+      setSelectedImagesFile((prev) => [...prev, ...files]);
+      setSelectedImages((prev) => [...prev, ...newImages]);
     }
-  }
+  };
 
   const handleTagInput = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter" || e.key === ",") {
-      e.preventDefault()
-      const tag = tagInput.trim().toLowerCase()
+      e.preventDefault();
+      const tag = tagInput.trim().toLowerCase();
       if (tag && !tags.includes(tag) && tags.length < 10) {
-        setTags([...tags, tag])
-        setTagInput("")
+        setTags([...tags, tag]);
+        setTagInput("");
       }
     }
-  }
+  };
 
   const removeTag = (tagToRemove: string) => {
-    setTags(tags.filter((tag) => tag !== tagToRemove))
-  }
+    setTags(tags.filter((tag) => tag !== tagToRemove));
+  };
 
-  const fileInputRef = React.useRef<HTMLInputElement>(null)
+  const fileInputRef = React.useRef<HTMLInputElement>(null);
 
   const triggerFileInput = () => {
-    fileInputRef.current?.click()
-  }
+    fileInputRef.current?.click();
+  };
 
   const handleDragOver = (e: React.DragEvent) => {
-    e.preventDefault()
-    setIsDragging(true)
-  }
+    e.preventDefault();
+    setIsDragging(true);
+  };
 
   const handleDragLeave = (e: React.DragEvent) => {
-    e.preventDefault()
-    setIsDragging(false)
-  }
+    e.preventDefault();
+    setIsDragging(false);
+  };
 
   const handleDrop = (e: React.DragEvent) => {
-    e.preventDefault()
-    setIsDragging(false)
+    e.preventDefault();
+    setIsDragging(false);
 
-    const files = Array.from(e.dataTransfer.files).filter((file) => file.type.startsWith("image/"))
+    const files = Array.from(e.dataTransfer.files).filter((file) =>
+      file.type.startsWith("image/"),
+    );
     if (files.length > 0) {
-      const newImages = files.map((file) => URL.createObjectURL(file))
-      setSelectedImages((prev) => [...prev, ...newImages])
+      const newImages = files.map((file) => URL.createObjectURL(file));
+      setSelectedImages((prev) => [...prev, ...newImages]);
     }
-  }
+  };
 
   const removeImage = (index: number) => {
-    setSelectedImages((prev) => prev.filter((_, i) => i !== index))
-  }
+    setSelectedImages((prev) => prev.filter((_, i) => i !== index));
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setIsLoading(true)
+    e.preventDefault();
+    setIsLoading(true);
 
     try {
-      const data = new FormData()
-      data.set("caption", content)
-      data.set("tags", JSON.stringify(tags))
+      const data = new FormData();
+      data.set("caption", content);
+      data.set("tags", JSON.stringify(tags));
 
       // Append each file individually
       selectedImagesFile.forEach((file) => {
-        data.append("file", file)
-      })
+        data.append("file", file);
+      });
 
       // API call
       const response = await fetch("/api/post/create", {
         method: "POST",
-        body: data
-      })
-      const json = await response.json()
-      console.log(json)
-      if(!response.ok){
-        throw new Error(json.message)
+        body: data,
+      });
+      const json = await response.json();
+      console.log(json);
+      if (!response.ok) {
+        throw new Error(json.message);
       }
-      
-     route.push(`/post/${json.post.id}`)
+
+      route.push(`/post/${json.post.id}`);
     } catch (error) {
-      if(error instanceof Error){
-        toast.error(error.message)
+      if (error instanceof Error) {
+        toast.error(error.message);
       }
-      console.error("Error creating post:", error)
+      console.error("Error creating post:", error);
     } finally {
-      setIsLoading(false)
+      setIsLoading(false);
     }
-  }
+  };
 
   return (
     <div className="flex min-h-screen bg-black text-white">
       {isMobileSidebarOpen && (
-        <div className="fixed inset-0 bg-black/50 z-40 lg:hidden" onClick={() => setIsMobileSidebarOpen(false)} />
+        <div
+          className="fixed inset-0 bg-black/50 z-40 lg:hidden"
+          onClick={() => setIsMobileSidebarOpen(false)}
+        />
       )}
 
       <div
-        className={`fixed inset-y-0 left-0 z-50 transform transition-transform duration-300 lg:relative lg:translate-x-0 ${isMobileSidebarOpen ? "translate-x-0" : "-translate-x-full"
-          } lg:block`}
+        className={`fixed inset-y-0 left-0 z-50 transform transition-transform duration-300 lg:relative lg:translate-x-0 ${
+          isMobileSidebarOpen ? "translate-x-0" : "-translate-x-full"
+        } lg:block`}
       >
         <Sidebar />
       </div>
-          <Toaster/>
+      <Toaster />
       <div className="flex-1 w-full lg:ml-0">
         <div className="sticky top-0 z-30 bg-black/90 backdrop-blur-md border-b border-gray-800">
           <div className="w-full px-3 sm:px-4 lg:px-6 py-3 sm:py-4">
@@ -143,15 +161,20 @@ export default function CreatePost() {
                 </Button>
 
                 <Link href="/" className="hidden sm:block">
-                  <Button variant="ghost" size="sm" className="text-white hover:bg-gray-800">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="text-white hover:bg-gray-800"
+                  >
                     <ArrowLeft className="w-5 h-5" />
                   </Button>
                 </Link>
-
               </div>
               <Button
                 onClick={handleSubmit}
-                disabled={(!content.trim() && selectedImages.length === 0) || isLoading}
+                disabled={
+                  (!content.trim() && selectedImages.length === 0) || isLoading
+                }
                 className="bg-blue-600 hover:bg-blue-700 text-white px-4 sm:px-6 text-sm sm:text-base"
               >
                 {isLoading ? "Posting..." : "Share"}
@@ -167,10 +190,14 @@ export default function CreatePost() {
                 <div className="flex items-center gap-3">
                   <Avatar className="w-10 h-10 sm:w-12 sm:h-12">
                     <AvatarImage src="/diverse-woman-portrait.png" />
-                    <AvatarFallback className="bg-blue-600 text-white">JD</AvatarFallback>
+                    <AvatarFallback className="bg-blue-600 text-white">
+                      JD
+                    </AvatarFallback>
                   </Avatar>
                   <div>
-                    <h3 className="font-semibold text-white text-sm sm:text-base">John Doe</h3>
+                    <h3 className="font-semibold text-white text-sm sm:text-base">
+                      John Doe
+                    </h3>
                     <p className="text-xs sm:text-sm text-gray-400">@johndoe</p>
                   </div>
                 </div>
@@ -183,17 +210,20 @@ export default function CreatePost() {
                       onDragOver={handleDragOver}
                       onDragLeave={handleDragLeave}
                       onDrop={handleDrop}
-                      className={`relative border-2 border-dashed rounded-xl p-6 sm:p-12 text-center transition-all duration-300 ${isDragging
+                      className={`relative border-2 border-dashed rounded-xl p-6 sm:p-12 text-center transition-all duration-300 ${
+                        isDragging
                           ? "border-blue-500 bg-blue-500/10"
                           : "border-gray-600 hover:border-blue-500 hover:bg-blue-500/5"
-                        }`}
+                      }`}
                     >
                       <div className="flex flex-col items-center gap-3 sm:gap-4">
                         <div className="w-12 h-12 sm:w-16 sm:h-16 rounded-full bg-blue-600/20 flex items-center justify-center">
                           <Camera className="w-6 h-6 sm:w-8 sm:h-8 text-blue-500" />
                         </div>
                         <div>
-                          <h3 className="text-base sm:text-lg font-semibold text-white mb-2">Share a photo</h3>
+                          <h3 className="text-base sm:text-lg font-semibold text-white mb-2">
+                            Share a photo
+                          </h3>
                           <p className="text-sm text-gray-400 mb-4 px-2">
                             Drag and drop your images here, or click to browse
                           </p>
@@ -218,7 +248,9 @@ export default function CreatePost() {
                   ) : (
                     <div className="space-y-4">
                       <div className="flex items-center justify-between">
-                        <Label className="text-white font-semibold text-sm sm:text-base">Your Photos</Label>
+                        <Label className="text-white font-semibold text-sm sm:text-base">
+                          Your Photos
+                        </Label>
                         <div className="flex items-center gap-1 sm:gap-2">
                           <Button
                             variant="ghost"
@@ -240,26 +272,31 @@ export default function CreatePost() {
                       </div>
 
                       <div
-                        className={`grid gap-1 sm:gap-2 ${selectedImages.length === 1
+                        className={`grid gap-1 sm:gap-2 ${
+                          selectedImages.length === 1
                             ? "grid-cols-1"
                             : selectedImages.length === 2
                               ? "grid-cols-1 sm:grid-cols-2"
                               : selectedImages.length === 3
                                 ? "grid-cols-2 sm:grid-cols-3"
                                 : "grid-cols-2"
-                          }`}
+                        }`}
                       >
                         {selectedImages.map((image, index) => (
-                          <div key={index} className="relative group overflow-hidden rounded-lg">
+                          <div
+                            key={index}
+                            className="relative group overflow-hidden rounded-lg"
+                          >
                             <img
                               src={image || "/placeholder.svg"}
                               alt={`Selected ${index + 1}`}
-                              className={`w-full object-cover transition-transform duration-300 group-hover:scale-105 ${selectedImages.length === 1
+                              className={`w-full object-cover transition-transform duration-300 group-hover:scale-105 ${
+                                selectedImages.length === 1
                                   ? "h-48 sm:h-64 lg:h-80"
                                   : selectedImages.length === 2
                                     ? "h-40 sm:h-48 lg:h-56"
                                     : "h-32 sm:h-40 lg:h-48"
-                                }`}
+                              }`}
                             />
                             <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors duration-300" />
                             <Button
@@ -271,7 +308,10 @@ export default function CreatePost() {
                               <X className="w-3 h-3 sm:w-4 sm:h-4" />
                             </Button>
                             <div className="absolute bottom-1 left-1 sm:bottom-2 sm:left-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                              <Badge variant="secondary" className="bg-black/60 text-white border-0 text-xs">
+                              <Badge
+                                variant="secondary"
+                                className="bg-black/60 text-white border-0 text-xs"
+                              >
                                 {index + 1} of {selectedImages.length}
                               </Badge>
                             </div>
@@ -284,7 +324,9 @@ export default function CreatePost() {
                         className="flex items-center justify-center gap-2 p-3 sm:p-4 border-2 border-dashed border-gray-600 rounded-lg hover:border-blue-500 hover:bg-blue-500/5 transition-colors cursor-pointer"
                       >
                         <ImageIcon className="w-4 h-4 sm:w-5 sm:h-5 text-blue-500" />
-                        <span className="text-xs sm:text-sm text-gray-300">Add more photos</span>
+                        <span className="text-xs sm:text-sm text-gray-300">
+                          Add more photos
+                        </span>
                       </div>
                     </div>
                   )}
@@ -299,9 +341,14 @@ export default function CreatePost() {
                     maxLength={500}
                   />
                   <div className="flex justify-between items-center">
-                    <span className="text-xs sm:text-sm text-gray-400">{content.length}/500 characters</span>
+                    <span className="text-xs sm:text-sm text-gray-400">
+                      {content.length}/500 characters
+                    </span>
                     {content.length > 450 && (
-                      <Badge variant="outline" className="text-yellow-500 border-yellow-500 text-xs">
+                      <Badge
+                        variant="outline"
+                        className="text-yellow-500 border-yellow-500 text-xs"
+                      >
                         {500 - content.length} left
                       </Badge>
                     )}
@@ -309,7 +356,10 @@ export default function CreatePost() {
                 </div>
 
                 <div className="space-y-3">
-                  <Label htmlFor="tags" className="text-white flex items-center gap-2 text-sm sm:text-base">
+                  <Label
+                    htmlFor="tags"
+                    className="text-white flex items-center gap-2 text-sm sm:text-base"
+                  >
                     <Hash className="w-4 h-4" />
                     Add Tags
                   </Label>
@@ -343,12 +393,18 @@ export default function CreatePost() {
                       ))}
                     </div>
                   )}
-                  <p className="text-xs text-gray-500">{tags.length}/10 tags • Press Enter or comma to add tags</p>
+                  <p className="text-xs text-gray-500">
+                    {tags.length}/10 tags • Press Enter or comma to add tags
+                  </p>
                 </div>
 
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-0 pt-4 border-t border-gray-800">
                   <div className="flex items-center gap-2 sm:gap-4">
-                    <Button variant="ghost" size="sm" className="text-gray-300 hover:bg-gray-800 text-xs sm:text-sm">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="text-gray-300 hover:bg-gray-800 text-xs sm:text-sm"
+                    >
                       <Smile className="w-4 h-4 sm:w-5 sm:h-5 text-yellow-500 mr-1 sm:mr-2" />
                       Emoji
                     </Button>
@@ -356,14 +412,21 @@ export default function CreatePost() {
 
                   <div className="flex items-center gap-2 flex-wrap">
                     {tags.length > 0 && (
-                      <Badge variant="outline" className="text-blue-400 border-blue-400 text-xs">
+                      <Badge
+                        variant="outline"
+                        className="text-blue-400 border-blue-400 text-xs"
+                      >
                         <Hash className="w-2 h-2 sm:w-3 sm:h-3 mr-1" />
                         {tags.length} tag{tags.length > 1 ? "s" : ""}
                       </Badge>
                     )}
                     {selectedImages.length > 0 && (
-                      <Badge variant="outline" className="text-green-400 border-green-400 text-xs">
-                        {selectedImages.length} photo{selectedImages.length > 1 ? "s" : ""}
+                      <Badge
+                        variant="outline"
+                        className="text-green-400 border-green-400 text-xs"
+                      >
+                        {selectedImages.length} photo
+                        {selectedImages.length > 1 ? "s" : ""}
                       </Badge>
                     )}
                   </div>
@@ -373,7 +436,9 @@ export default function CreatePost() {
 
             <Card className="mt-4 sm:mt-6 bg-gray-900/50 border-gray-800">
               <CardContent className="pt-4 sm:pt-6 px-4 sm:px-6">
-                <h4 className="font-semibold text-white mb-3 text-sm sm:text-base">Photo tips</h4>
+                <h4 className="font-semibold text-white mb-3 text-sm sm:text-base">
+                  Photo tips
+                </h4>
                 <ul className="space-y-1 sm:space-y-2 text-xs sm:text-sm text-gray-400">
                   <li>• Use natural lighting for the best results</li>
                   <li>• Try different angles and perspectives</li>
@@ -386,5 +451,5 @@ export default function CreatePost() {
         </div>
       </div>
     </div>
-  )
+  );
 }

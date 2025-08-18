@@ -14,6 +14,7 @@ import { Comment, Post } from "@/types/posts"
 import { useRouter } from "next/router"
 import NotFound from "../../components/error"
 import moment from 'moment';
+import { toast, Toaster } from "sonner"
 
 interface error { error: string, statusCode: number }
 export default function PostPage() {
@@ -43,18 +44,21 @@ export default function PostPage() {
     };
     handle()
   }, [id])
-  const handleAddComment = () => {
+  const handleAddComment = async () => {
     if (newComment.trim()) {
-      const comment: Comment = {
-        id: Date.now().toString(),
-        user: {
-          name: "You",
-          avatar: "/placeholder.svg?height=32&width=32",
-        },
-        content: newComment,
-        createdAt: "now",
+      const res = await fetch(`/api/post/comment?id=${id}`, {
+        method: "POST",
+        body: JSON.stringify({ comment: newComment }),
+        headers: {
+          "Content-Type": "application/json"
+        }
+      })
+      const json = await res.json()
+      if (!res.ok) {
+        toast.error(json.error || json.message)
+        return
       }
-      setComments([comment, ...comments])
+      setPost({ ...post!, comments: [...(post?.comments || []), json as Comment] })
       setNewComment("")
     }
   }
@@ -62,6 +66,7 @@ export default function PostPage() {
   return (
     <div className="grid h-screen bg-black">
       <Sidebar />
+      <Toaster />
       {post ?
         <main className="flex-1 overflow-y-auto">
           {/* Header */}
@@ -110,13 +115,45 @@ export default function PostPage() {
                 </Button>
               </div>
 
-              {/* Post Image */}
-              <div className="relative aspect-square bg-gray-800">
-                {post.image.map((e) => {
-                  return (
-                    <img src={e || "/placeholder.svg"} alt="Post content" className="w-full h-full object-cover" />
-                  )
-                })}
+              {/* Post Images */}
+              <div className="relative bg-gray-800">
+                {post.image.length === 1 ? (
+                  // Single image
+                  <div className="aspect-square">
+                    <img
+                      src={`/image/${post.image[0]}` || "/placeholder.svg"}
+                      alt="Post content"
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                ) : (
+                  // Multiple images grid
+                  <div className={`grid gap-1 ${post.image.length === 2 ? 'grid-cols-2' :
+                      post.image.length === 3 ? 'grid-cols-2' :
+                        'grid-cols-2'
+                    }`}>
+                    {post.image.map((img, index) => (
+                      <div
+                        key={index}
+                        className={`${post.image.length === 3 && index === 0 ? 'row-span-2' : ''
+                          } aspect-square`}
+                      >
+                        <img
+                          src={`/image/${img}` || "/placeholder.svg"}
+                          alt={`Post content ${index + 1}`}
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {/* Image counter for multiple images */}
+                {post.image.length > 1 && (
+                  <div className="absolute top-4 right-4 bg-black/60 text-white px-2 py-1 rounded-full text-sm">
+                    1/{post.image.length}
+                  </div>
+                )}
               </div>
 
               {/* Post Actions */}
@@ -225,7 +262,7 @@ export default function PostPage() {
                           <div className="flex items-center space-x-2 mb-1">
                             <span className="font-semibold text-white text-sm">{comment.user.name}</span>
                             <span className="text-gray-400 text-xs">•</span>
-                            <span className="text-gray-400 text-xs">{comment.createdAt}</span>
+                            <span className="text-gray-400 text-xs">{moment(comment.createdAt).fromNow()}</span>
                           </div>
                           <p className="text-gray-200 text-sm">{comment.content}</p>
                         </div>

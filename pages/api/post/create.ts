@@ -2,7 +2,8 @@ import { auth } from "@/lib/auth";
 import { upload } from "@/lib/multer";
 import { prisma } from "@/lib/prisma";
 import type { NextApiRequest, NextApiResponse } from "next";
-
+import fs from "fs";
+import path from "path";
 export const config = {
   api: {
     bodyParser: false,
@@ -85,6 +86,11 @@ export default async function handler(
       files: req.files,
     });
   } catch (error) {
+    // If there is an error delete the file
+    req.files?.map((e) => {
+      let filePath=path.join(process.cwd(), "public", "image", e.filename);
+       fs.unlinkSync(filePath);
+    })
     if (error instanceof Error) {
       res.status(400).send({ message: error.message });
       return;

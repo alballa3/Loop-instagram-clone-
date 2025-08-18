@@ -48,7 +48,7 @@ export default async function handler(
             name: view.author.name,
             avatar: view.author.image || ""
         },
-        image: images.map((e) => "/" + join("image", e)),
+        image: images ,
         caption: view.caption,
         likes: 0,
         comments: transformedComments,

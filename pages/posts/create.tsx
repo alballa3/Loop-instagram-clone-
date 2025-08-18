@@ -118,7 +118,7 @@ export default function CreatePost() {
         throw new Error(json.message);
       }
 
-      route.push(`/post/${json.post.id}`);
+      route.push(`/posts/${json.post.id}`);
     } catch (error) {
       if (error instanceof Error) {
         toast.error(error.message);

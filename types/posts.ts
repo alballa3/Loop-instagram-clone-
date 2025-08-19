@@ -1,3 +1,5 @@
+import { JsonValue } from "@/generated/prisma/runtime/library"
+
 export interface Comment {
     id: string
     user: {

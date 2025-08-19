@@ -53,7 +53,6 @@ export default async function handler(
         throw new Error("Invalid tags format");
       }
     }
-    console.log(req.files);
     if (!req.files || req.files.length === 0) {
       throw new Error("No files uploaded");
     }

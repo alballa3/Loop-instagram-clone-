@@ -20,10 +20,8 @@ interface error { error: string, statusCode: number }
 export default function PostPage() {
   const route = useRouter()
   const { id } = route.query
-  const [isLiked, setIsLiked] = useState(false)
-  const [isBookmarked, setIsBookmarked] = useState(false)
+  const [isLiked, setIsLiked] = useState(true)
   const [newComment, setNewComment] = useState("")
-  const [comments, setComments] = useState<Comment[]>([])
   const [error, setError] = useState<error>()
   const [post, setPost] = useState<Post>()
   useEffect(() => {
@@ -41,6 +39,7 @@ export default function PostPage() {
         return
       }
       setPost(json)
+      setIsLiked(json.isLiked)
     };
     handle()
   }, [id])
@@ -62,9 +61,24 @@ export default function PostPage() {
       setNewComment("")
     }
   }
+  const handleLike = async () => {
+    const res = await fetch(`/api/post/like?id=${id}`, {
+      method: "POST",
+    })
+    const json = await res.json()
+    console.log(json)
+    if (!res.ok) {
+      toast.error(json.error || json.message)
+      return
+    }
+    if (json.liked) {
+      setIsLiked(true)
+    } else { setIsLiked(false) }
 
+    setPost({ ...post!, likes: (post?.likes ?? 0) + (isLiked ? -1 : 1) })
+  }
   return (
-    <div className="grid h-screen bg-black">
+    <div className="flex h-screen bg-black">
       <Sidebar />
       <Toaster />
       {post ?
@@ -129,8 +143,8 @@ export default function PostPage() {
                 ) : (
                   // Multiple images grid
                   <div className={`grid gap-1 ${post.image.length === 2 ? 'grid-cols-2' :
-                      post.image.length === 3 ? 'grid-cols-2' :
-                        'grid-cols-2'
+                    post.image.length === 3 ? 'grid-cols-2' :
+                      'grid-cols-2'
                     }`}>
                     {post.image.map((img, index) => (
                       <div
@@ -163,7 +177,7 @@ export default function PostPage() {
                     <Button
                       variant="ghost"
                       size="sm"
-                      onClick={() => setIsLiked(!isLiked)}
+                      onClick={handleLike}
                       className={`p-2 hover:bg-gray-800 ${isLiked ? "text-red-500" : "text-white"}`}
                     >
                       <Heart className={`h-6 w-6 ${isLiked ? "fill-current" : ""}`} />
@@ -175,14 +189,6 @@ export default function PostPage() {
                       <Share className="h-6 w-6" />
                     </Button>
                   </div>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setIsBookmarked(!isBookmarked)}
-                    className={`p-2 hover:bg-gray-800 ${isBookmarked ? "text-blue-500" : "text-white"}`}
-                  >
-                    <Bookmark className={`h-6 w-6 ${isBookmarked ? "fill-current" : ""}`} />
-                  </Button>
                 </div>
 
                 {/* Post Stats */}

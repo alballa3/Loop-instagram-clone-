@@ -1,6 +1,7 @@
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import type { NextApiRequest, NextApiResponse } from "next";
+import { join } from "path";
 
 function parseField(field: any): string[] {
     if (!field) return []
@@ -64,7 +65,7 @@ export default async function handler(
                     name: view.author.name,
                     avatar: view.author.image || ""
                 },
-                image: images,
+                image: images.map((e)=>join("image",e)),
                 caption: view.caption,
                 likes: view._count.Like,
                 comments: view.comments.map(comment => ({

@@ -4,37 +4,37 @@ import { Card, CardContent } from "@/components/ui/card"
 import { Heart, MessageCircle, Send, Bookmark, MoreHorizontal, ChevronLeft, ChevronRight } from "lucide-react"
 import { Post } from "@/types/posts"
 import { useState } from "react"
+import moment from "moment"
+import { toast } from "sonner"
+import { Toaster } from "./ui/sonner"
 
 interface PostCardProps {
   post: Post
 }
 
-function getTimeAgo(createdAt: string): string {
-  const now = new Date()
-  const postDate = new Date(createdAt)
-  const diffInMs = now.getTime() - postDate.getTime()
-  const diffInHours = Math.floor(diffInMs / (1000 * 60 * 60))
-
-  if (diffInHours < 1) {
-    const diffInMinutes = Math.floor(diffInMs / (1000 * 60))
-    return `${diffInMinutes}m`
-  } else if (diffInHours < 24) {
-    return `${diffInHours}h`
-  } else {
-    const diffInDays = Math.floor(diffInHours / 24)
-    return `${diffInDays}d`
-  }
-}
 
 export function PostCard({ post }: PostCardProps) {
   const [currentImageIndex, setCurrentImageIndex] = useState(0)
   const [isLiked, setIsLiked] = useState(post.isLiked)
   const [likesCount, setLikesCount] = useState(post.likes)
 
-  const timeAgo = getTimeAgo(post.createdAt)
+  const timeAgo = moment(post.createdAt).fromNow()
   const hasMultipleImages = post.image.length > 1
 
-  const handleLike = () => {
+  const handleLike =async () => {
+    const res = await fetch(`/api/post/like?id=${post.id}`, {
+      method: "POST",
+    })
+    const json = await res.json()
+    console.log(json)
+    if (!res.ok) {
+      toast.error(json.error || json.message)
+      return
+    }
+    if (json.liked) {
+      setIsLiked(true)
+    } else { setIsLiked(false) }
+
     setIsLiked(!isLiked)
     setLikesCount(prev => isLiked ? prev - 1 : prev + 1)
   }
@@ -50,6 +50,7 @@ export function PostCard({ post }: PostCardProps) {
   return (
     <Card className="bg-card border border-border">
       <CardContent className="p-0">
+        <Toaster/>
         {/* Post Header */}
         <div className="flex items-center justify-between p-4">
           <div className="flex items-center gap-3">
